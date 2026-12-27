@@ -3,7 +3,8 @@ import { useDispatch, useSelector } from "react-redux";
 import type { RootState } from "../store";
 import { useGetMediaFilesQuery, useUploadMediaMutation, useGetSettingQuery, useSaveSettingMutation } from "../store/api";
 import { setBackground } from "../store/slices/presentation";
-import { SIDECAR_PORT, ScreenRole } from "@castlight/shared";
+import { ScreenRole } from "@castlight/shared";
+import { getSidecarUrl } from "../lib/sidecar";
 import type { BackgroundConfig, BackgroundFit } from "@castlight/shared";
 
 const FIT_OPTIONS: { value: BackgroundFit; label: string; desc: string }[] = [
@@ -14,7 +15,7 @@ const FIT_OPTIONS: { value: BackgroundFit; label: string; desc: string }[] = [
 ];
 
 function broadcastBackground(config: BackgroundConfig) {
-  fetch(`http://localhost:${SIDECAR_PORT}/api/screens/broadcast`, {
+  fetch(`${getSidecarUrl()}/api/screens/broadcast`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -108,7 +109,7 @@ export function WallpaperPicker() {
       <div className="aspect-video rounded-lg overflow-hidden flex items-center justify-center" style={{ background: "var(--color-surface-900)" }}>
         {currentBg?.type === "image" ? (
           <img
-            src={`http://localhost:${SIDECAR_PORT}${currentBg.value}`}
+            src={`${getSidecarUrl()}${currentBg.value}`}
             alt="Papel de parede"
             className={`w-full h-full ${fitCssMap[currentBg.fit ?? "cover"]}`}
           />
@@ -146,7 +147,7 @@ export function WallpaperPicker() {
                 style={{ outline: isActive ? "2px solid var(--color-accent)" : "1px solid var(--color-surface-400)", outlineOffset: "1px" }}
               >
                 <img
-                  src={`http://localhost:${SIDECAR_PORT}/api/media/file/${bg.id}`}
+                  src={`${getSidecarUrl()}/api/media/file/${bg.id}`}
                   alt={bg.originalFilename}
                   className="w-full h-full object-cover"
                 />

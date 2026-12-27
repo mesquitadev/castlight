@@ -1,9 +1,8 @@
-// Online lyrics search via Genius (search API + page scraping for full lyrics)
+// Online lyrics search via lyrics.ovh (Deezer search + multi-source lyrics)
 
 export interface OnlineSearchResult {
   title: string;
   artist: string;
-  lyricsUrl: string;
   thumbnail: string;
   source: string;
 }
@@ -11,31 +10,25 @@ export interface OnlineSearchResult {
 export class LyricsSearchService {
   async search(query: string): Promise<OnlineSearchResult[]> {
     try {
-      const url = `https://genius.com/api/search/multi?q=${encodeURIComponent(query)}`;
+      const url = `https://api.lyrics.ovh/suggest/${encodeURIComponent(query)}`;
       const response = await fetch(url);
       if (!response.ok) return [];
 
       const data = await response.json();
-      const sections = data.response?.sections ?? [];
-      const seen = new Set<string>();
       const results: OnlineSearchResult[] = [];
+      const seen = new Set<string>();
 
-      for (const section of sections) {
-        for (const hit of section.hits ?? []) {
-          if (hit.type !== "song") continue;
-          const song = hit.result;
-          const key = `${song.title?.toLowerCase()}|${song.primary_artist?.name?.toLowerCase()}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
+      for (const track of data.data ?? []) {
+        const key = `${track.title?.toLowerCase()}|${track.artist?.name?.toLowerCase()}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
 
-          results.push({
-            title: song.title ?? "",
-            artist: song.primary_artist?.name ?? "",
-            lyricsUrl: song.url ?? "",
-            thumbnail: song.song_art_image_thumbnail_url ?? "",
-            source: "genius",
-          });
-        }
+        results.push({
+          title: track.title ?? "",
+          artist: track.artist?.name ?? "",
+          thumbnail: track.album?.cover_medium ?? track.album?.cover_small ?? "",
+          source: "lyrics.ovh",
+        });
       }
 
       return results.slice(0, 15);
@@ -44,38 +37,18 @@ export class LyricsSearchService {
     }
   }
 
-  async getLyrics(url: string): Promise<string | null> {
+  async getLyrics(artist: string, title: string): Promise<string | null> {
     try {
+      const url = `https://api.lyrics.ovh/v1/${encodeURIComponent(artist)}/${encodeURIComponent(title)}`;
       const response = await fetch(url);
       if (!response.ok) return null;
 
-      const html = await response.text();
+      const data = await response.json();
+      if (!data.lyrics) return null;
 
-      // Extract lyrics from data-lyrics-container divs
-      const containerRegex = /data-lyrics-container="true"[^>]*>(.*?)<\/div>/gs;
-      const containers: string[] = [];
-      let match;
-      while ((match = containerRegex.exec(html)) !== null) {
-        containers.push(match[1]);
-      }
-
-      if (containers.length === 0) return null;
-
-      let text = containers.join("\n");
-      // Convert <br> to newlines
-      text = text.replace(/<br\s*\/?>/gi, "\n");
-      // Remove all other HTML tags
-      text = text.replace(/<[^>]+>/g, "");
-      // Decode HTML entities
-      text = text.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-        .replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#39;/g, "'")
-        .replace(/&nbsp;/g, " ");
-      // Clean up: remove "X ContributorsSong Title Lyrics" prefix
-      text = text.replace(/^\d+\s*Contributors?.*?Lyrics\s*/i, "");
-      // Remove [Section] markers but keep them as section separators
-      text = text.replace(/\[([^\]]+)\]/g, "\n\n[$1]\n");
-      // Trim extra whitespace
-      text = text.replace(/\n{3,}/g, "\n\n").trim();
+      let text = data.lyrics as string;
+      // Normalize line breaks and trim
+      text = text.replace(/\r\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 
       return text;
     } catch {

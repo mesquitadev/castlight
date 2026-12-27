@@ -4,6 +4,7 @@ import { screensSlice } from "./slices/screens";
 import { presentationSlice } from "./slices/presentation";
 import { uiSlice } from "./slices/ui";
 import { obsSlice } from "./slices/obs";
+import notificationsReducer from "./slices/notifications";
 
 export const store = configureStore({
   reducer: {
@@ -12,6 +13,7 @@ export const store = configureStore({
     presentation: presentationSlice.reducer,
     ui: uiSlice.reducer,
     obs: obsSlice.reducer,
+    notifications: notificationsReducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(api.middleware),

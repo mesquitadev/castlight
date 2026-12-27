@@ -1,7 +1,9 @@
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "../store";
-import { ContentType, SIDECAR_PORT, ScreenRole } from "@castlight/shared";
+import { ContentType, ScreenRole } from "@castlight/shared";
+import { getSidecarUrl } from "../lib/sidecar";
 import { clearPresentation } from "../store/slices/presentation";
+import { broadcast } from "../utils/broadcast";
 
 const contentLabels: Record<string, string> = {
   [ContentType.Lyrics]: "Letra",
@@ -13,14 +15,6 @@ const contentLabels: Record<string, string> = {
   [ContentType.Blank]: "Papel de parede",
   [ContentType.Black]: "Tela preta",
 };
-
-function broadcastAction(event: string, data: any) {
-  fetch(`http://localhost:${SIDECAR_PORT}/api/screens/broadcast`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event, roles: [ScreenRole.Public, ScreenRole.Stage, ScreenRole.Stream, ScreenRole.Monitor], data }),
-  });
-}
 
 export function Dashboard() {
   const dispatch = useDispatch();
@@ -37,17 +31,25 @@ export function Dashboard() {
     return "";
   })();
 
-  const handleClearScreens = () => {
+  const handleClearScreens = async () => {
     dispatch(clearPresentation());
-    broadcastAction("content:clear", "blank");
-    fetch(`http://localhost:${SIDECAR_PORT}/api/settings/default_wallpaper`)
-      .then((r) => r.json())
-      .then((config) => { if (config?.type) broadcastAction("background:change", config); });
+    await broadcast("content:clear", "blank");
+    
+    // Load default wallpaper
+    try {
+      const response = await fetch(`${getSidecarUrl()}/api/settings/default_wallpaper`);
+      const config = await response.json();
+      if (config?.type) {
+        await broadcast("background:change", config);
+      }
+    } catch (error) {
+      console.error("Failed to load default wallpaper:", error);
+    }
   };
 
-  const handleBlackout = () => {
-    broadcastAction("background:change", { type: "color", value: "#000000" });
-    broadcastAction("content:clear", "blank");
+  const handleBlackout = async () => {
+    await broadcast("background:change", { type: "color", value: "#000000" });
+    await broadcast("content:clear", "blank");
   };
 
   return (

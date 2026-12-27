@@ -45,6 +45,19 @@ export interface BackgroundConfig {
   fit?: BackgroundFit;
 }
 
+export interface ThemeConfig {
+  backgroundType: string;
+  backgroundValue: string;
+  backgroundFit: string;
+  fontFamily: string;
+  fontSize: string;
+  fontColor: string;
+  fontWeight: string;
+  textShadow: string;
+  textAlign: string;
+  transition: string;
+}
+
 export interface ProjectionArea {
   enabled: boolean;
   top: number;    // percentage from top (0-50)

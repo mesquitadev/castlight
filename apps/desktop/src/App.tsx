@@ -8,6 +8,8 @@ import { Bible } from "./pages/Bible";
 import { Media } from "./pages/Media";
 import { Screens } from "./pages/Screens";
 import { Settings } from "./pages/Settings";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { NotificationContainer } from "./components/NotificationContainer";
 
 const PAGES = {
   dashboard: Dashboard,
@@ -24,13 +26,16 @@ export function App() {
   const Page = PAGES[activePanel as keyof typeof PAGES] ?? Dashboard;
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <main className="flex-1 overflow-hidden relative">
-        <div className="absolute inset-0 overflow-y-auto">
-          <Page />
-        </div>
-      </main>
-    </div>
+    <ErrorBoundary>
+      <div className="flex h-screen">
+        <Sidebar />
+        <main className="flex-1 overflow-hidden relative">
+          <div className="absolute inset-0 overflow-y-auto">
+            <Page />
+          </div>
+        </main>
+        <NotificationContainer />
+      </div>
+    </ErrorBoundary>
   );
 }
