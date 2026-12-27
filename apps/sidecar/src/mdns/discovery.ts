@@ -18,18 +18,24 @@ export function getLocalIP(): string {
 
 export async function publishService(port: number = SIDECAR_PORT): Promise<void> {
   const ciaoInstance = ciao.getResponder();
+  const localIP = getLocalIP();
+  const hostname = "castlight";
+  
   const service = ciaoInstance.createService({
-    name: MDNS_SERVICE_NAME,
-    type: ciao.Protocol.TCP,
+    name: hostname,
+    type: "_http._tcp",
     port,
+    hostname: `${hostname}.local`,
     txt: {
       version: "0.1.0",
-      ip: getLocalIP(),
+      ip: localIP,
+      service: MDNS_SERVICE_NAME,
     },
   });
   responder = service;
   await service.advertise();
-  console.log(`[mdns] published ${MDNS_SERVICE_NAME} on port ${port}`);
+  console.log(`[mdns] published ${hostname}.local:${port} (${localIP})`);
+  console.log(`[mdns] access at http://${hostname}.local:${port}`);
 }
 
 export async function unpublishService(): Promise<void> {

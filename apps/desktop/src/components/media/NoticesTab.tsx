@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { useGetSavedNoticesQuery, useCreateNoticeMutation, useDeleteNoticeMutation } from "../../store/api";
 import { presentNotice } from "../../store/slices/presentation";
-import { SIDECAR_PORT, ScreenRole } from "@castlight/shared";
+import { ScreenRole } from "@castlight/shared";
+import { getSidecarUrl } from "../../lib/sidecar";
 
 export function NoticesTab() {
   const dispatch = useDispatch();
@@ -14,7 +15,7 @@ export function NoticesTab() {
 
   const broadcast = (t: string, b: string) => {
     dispatch(presentNotice({ id: "", title: t, body: b, saved: false, createdAt: "" }));
-    fetch(`http://localhost:${SIDECAR_PORT}/api/screens/broadcast`, {
+    fetch(`${getSidecarUrl()}/api/screens/broadcast`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

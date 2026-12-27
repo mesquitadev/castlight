@@ -9,7 +9,6 @@
     "beforeBuildCommand": "pnpm build"
   },
   "app": {
-    "title": "Castlight",
     "windows": [
       {
         "title": "Castlight",
@@ -18,17 +17,21 @@
         "minWidth": 900,
         "minHeight": 600
       }
-    ]
+    ],
+    "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$RESOURCE/**"]
+      }
+    }
   },
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": [
-      "icons/32x32.png",
-      "icons/128x128.png",
-      "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
+    "externalBin": ["binaries/castlight-sidecar"],
+    "resources": [
+      "../../../assets/bibles/*",
+      "../../../apps/sidecar/public/**/*"
     ]
   }
 }

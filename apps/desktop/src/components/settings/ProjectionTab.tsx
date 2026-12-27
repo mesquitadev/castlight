@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useGetSettingQuery, useSaveSettingMutation } from "../../store/api";
-import { SIDECAR_PORT, ScreenRole } from "@castlight/shared";
+import { ScreenRole } from "@castlight/shared";
+import { getSidecarUrl } from "../../lib/sidecar";
 import type { ProjectionArea } from "@castlight/shared";
 
 const DEFAULT_AREA: ProjectionArea = { enabled: false, top: 0, bottom: 0, left: 0, right: 0 };
 
 function broadcastProjectionArea(area: ProjectionArea) {
-  fetch(`http://localhost:${SIDECAR_PORT}/api/screens/broadcast`, {
+  fetch(`${getSidecarUrl()}/api/screens/broadcast`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

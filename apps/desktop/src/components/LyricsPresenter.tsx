@@ -1,9 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useDispatch } from "react-redux";
 import { presentLyrics, clearPresentation } from "../store/slices/presentation";
-import { useUpdateSongMutation } from "../store/api";
+import { useUpdateSongMutation, useGetThemeQuery } from "../store/api";
 import type { Song, SongSection } from "@castlight/shared";
-import { SIDECAR_PORT, ScreenRole } from "@castlight/shared";
+import { ScreenRole } from "@castlight/shared";
+import { getSidecarUrl } from "../lib/sidecar";
 
 interface Props {
   song: Song;
@@ -11,7 +12,7 @@ interface Props {
 }
 
 function broadcast(event: string, data: any) {
-  fetch(`http://localhost:${SIDECAR_PORT}/api/screens/broadcast`, {
+  fetch(`${getSidecarUrl()}/api/screens/broadcast`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ event, roles: [ScreenRole.Public, ScreenRole.Stage, ScreenRole.Stream, ScreenRole.Monitor], data }),
@@ -20,7 +21,7 @@ function broadcast(event: string, data: any) {
 
 function restoreWallpaper() {
   broadcast("content:clear", "blank");
-  fetch(`http://localhost:${SIDECAR_PORT}/api/settings/default_wallpaper`)
+  fetch(`${getSidecarUrl()}/api/settings/default_wallpaper`)
     .then((r) => r.json())
     .then((config) => { if (config?.type) broadcast("background:change", config); });
 }
@@ -38,6 +39,13 @@ export function LyricsPresenter({ song, onClose }: Props) {
   const sectionRefs = useRef<Map<number, HTMLElement>>(new Map());
   const total = song.sections.length;
 
+  // Extract theme ID from song tags (format: "theme:{id}")
+  const themeId = useMemo(() => {
+    const tag = song.tags?.find((t: string) => t.startsWith("theme:"));
+    return tag ? tag.replace("theme:", "") : null;
+  }, [song.tags]);
+  const { data: songTheme } = useGetThemeQuery(themeId!, { skip: !themeId });
+
   // Auto-scroll in list view
   useEffect(() => {
     if (activeSlide !== null && viewMode === "list") {
@@ -51,9 +59,10 @@ export function LyricsPresenter({ song, onClose }: Props) {
     setActiveSlide(index);
     const section = song.sections[index];
     const nextSection = song.sections[index + 1] ?? null;
+    const theme = songTheme ?? null;
     dispatch(presentLyrics({ section, nextSection, song: { title: song.title, artist: song.artist, key: song.key } }));
-    broadcast("content:lyrics", { section, nextSection, song: { title: song.title, artist: song.artist, key: song.key } });
-  }, [song, total, dispatch]);
+    broadcast("content:lyrics", { section, nextSection, song: { title: song.title, artist: song.artist, key: song.key }, theme });
+  }, [song, total, dispatch, songTheme]);
 
   const handleClear = useCallback(() => {
     setActiveSlide(null);

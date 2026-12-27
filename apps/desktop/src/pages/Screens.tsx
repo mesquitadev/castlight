@@ -1,7 +1,9 @@
+import { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "../store";
 import { toggleQRDialog } from "../store/slices/ui";
 import { ScreenRole, SIDECAR_PORT } from "@castlight/shared";
+import { resolveSidecarIp } from "../lib/sidecar";
 import type { ScreenInfo } from "@castlight/shared";
 import { QRCodeDialog } from "../components/QRCodeDialog";
 
@@ -15,7 +17,8 @@ const ROLE_OPTIONS = [
 ];
 
 async function assignRole(socketId: string, role: ScreenRole) {
-  await fetch(`http://localhost:${SIDECAR_PORT}/api/screens/${socketId}/role`, {
+  const ip = await resolveSidecarIp();
+  await fetch(`http://${ip}:${SIDECAR_PORT}/api/screens/${socketId}/role`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ role }),
@@ -23,7 +26,8 @@ async function assignRole(socketId: string, role: ScreenRole) {
 }
 
 async function identifyScreen(socketId: string) {
-  await fetch(`http://localhost:${SIDECAR_PORT}/api/screens/${socketId}/identify`, {
+  const ip = await resolveSidecarIp();
+  await fetch(`http://${ip}:${SIDECAR_PORT}/api/screens/${socketId}/identify`, {
     method: "POST",
   });
 }
@@ -78,6 +82,14 @@ function ScreenCard({ screen }: { screen: ScreenInfo }) {
 export function Screens() {
   const screens = useSelector((s: RootState) => s.screens.connected);
   const dispatch = useDispatch();
+  const [ip, setIp] = useState("...");
+
+  useEffect(() => {
+    resolveSidecarIp().then(setIp);
+  }, []);
+
+  const ipUrl = `http://${ip}:${SIDECAR_PORT}`;
+  const mdnsUrl = `http://castlight.local:${SIDECAR_PORT}`;
 
   return (
     <div className="p-6 space-y-5">
@@ -94,16 +106,34 @@ export function Screens() {
         </button>
       </div>
 
+      {/* Connection info */}
+      <div className="card p-5 space-y-3">
+        <p className="text-xs uppercase font-semibold" style={{ color: "var(--color-text-muted)" }}>Como conectar</p>
+        <p className="text-sm" style={{ color: "var(--color-text-secondary)" }}>
+          Abra um navegador em qualquer dispositivo na mesma rede e acesse:
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg p-3" style={{ background: "var(--color-surface-200)" }}>
+            <p className="text-[10px] uppercase mb-1" style={{ color: "var(--color-text-muted)" }}>Via IP</p>
+            <p className="text-sm font-mono font-bold" style={{ color: "var(--color-accent)" }}>{ipUrl}</p>
+          </div>
+          <div className="rounded-lg p-3" style={{ background: "var(--color-surface-200)" }}>
+            <p className="text-[10px] uppercase mb-1" style={{ color: "var(--color-text-muted)" }}>Via mDNS</p>
+            <p className="text-sm font-mono font-bold" style={{ color: "var(--color-accent)" }}>{mdnsUrl}</p>
+          </div>
+        </div>
+        <p className="text-xs" style={{ color: "var(--color-text-muted)" }}>
+          Ou escaneie o QR Code acima. As telas aparecem automaticamente ao conectar.
+        </p>
+      </div>
+
       {screens.length === 0 ? (
         <div className="card p-10 text-center space-y-3">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--color-surface-500)" strokeWidth="1.5" className="mx-auto">
+            <rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>
+          </svg>
           <p className="text-lg font-medium" style={{ color: "var(--color-text-secondary)" }}>Nenhuma tela conectada</p>
-          <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>
-            Dispositivos na rede podem acessar{" "}
-            <span style={{ color: "var(--color-accent)", fontFamily: "var(--font-mono)" }}>
-              http://localhost:{SIDECAR_PORT}
-            </span>{" "}
-            para se conectar.
-          </p>
+          <p className="text-sm" style={{ color: "var(--color-text-muted)" }}>Aguardando dispositivos...</p>
         </div>
       ) : (
         <ul className="space-y-3">

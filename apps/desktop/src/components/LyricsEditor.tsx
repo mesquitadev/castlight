@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCreateSongMutation, useLazySearchOnlineLyricsQuery, useLazyGetOnlineLyricsTextQuery, useGetThemesQuery } from "../store/api";
-import { SectionType, SIDECAR_PORT } from "@castlight/shared";
+import { SectionType } from "@castlight/shared";
+import { getSidecarUrl } from "../lib/sidecar";
 
 interface Props {
   onClose: () => void;
@@ -16,7 +17,7 @@ const SECTION_TYPES = [
   { value: SectionType.Outro, label: "Outro" },
 ];
 
-const SECTION_MARKERS: Record<string, { type: string; label: string }> = {
+const SECTION_MARKERS: Record<string, { type: SectionType; label: string }> = {
   "verso": { type: SectionType.Verse, label: "Verso" },
   "verse": { type: SectionType.Verse, label: "Verso" },
   "refrão": { type: SectionType.Chorus, label: "Refrao" },
@@ -30,7 +31,7 @@ const SECTION_MARKERS: Record<string, { type: string; label: string }> = {
   "outro": { type: SectionType.Outro, label: "Outro" },
 };
 
-function parseLyricsText(text: string): Array<{ type: string; label: string; text: string; order: number }> {
+function parseLyricsText(text: string): Array<{ type: SectionType; label: string; text: string; order: number }> {
   const blocks = text.split(/\n\s*\n/).filter((b) => b.trim());
   let verseCount = 0;
 
@@ -62,7 +63,7 @@ export function LyricsEditor({ onClose, onCreated }: Props) {
   const [key, setKey] = useState("");
   const [selectedThemeId, setSelectedThemeId] = useState<string>("");
   const [lyricsText, setLyricsText] = useState("");
-  const [sections, setSections] = useState<Array<{ type: string; label: string; text: string; order: number }>>([]);
+  const [sections, setSections] = useState<Array<{ type: SectionType; label: string; text: string; order: number }>>([]);
 
   const [createSong, { isLoading: creating }] = useCreateSongMutation();
   const { data: themes = [] } = useGetThemesQuery();
@@ -77,15 +78,19 @@ export function LyricsEditor({ onClose, onCreated }: Props) {
     if (searchQuery.trim()) triggerSearch(searchQuery);
   };
 
-  const handleSelectOnline = async (result: { title: string; artist: string; lyricsUrl: string }) => {
+  const handleSelectOnline = async (result: { title: string; artist: string }) => {
     setTitle(result.title);
     setArtist(result.artist);
     setLoadingLyricsFor(result.title);
 
-    const { data } = await triggerGetText(result.lyricsUrl);
-    if (data?.text) {
-      setLyricsText(data.text);
-      setSections(parseLyricsText(data.text));
+    try {
+      const res = await triggerGetText({ artist: result.artist, title: result.title }).unwrap();
+      if (res?.text) {
+        setLyricsText(res.text);
+        setSections(parseLyricsText(res.text));
+      }
+    } catch {
+      // lyrics not found — user can type manually
     }
 
     setLoadingLyricsFor(null);
@@ -188,7 +193,7 @@ export function LyricsEditor({ onClose, onCreated }: Props) {
                 <p className="text-sm truncate mt-0.5" style={{ color: "var(--color-text-secondary)" }}>{result.artist}</p>
               </div>
               <span className="badge badge-accent">
-                Genius
+                lyrics.ovh
               </span>
             </button>
           ))}
@@ -227,7 +232,7 @@ export function LyricsEditor({ onClose, onCreated }: Props) {
                       className="aspect-video flex items-center justify-center"
                       style={{
                         backgroundColor: theme.backgroundType === "color" ? theme.backgroundValue : "#000",
-                        backgroundImage: theme.backgroundType === "image" ? `url(http://localhost:${SIDECAR_PORT}${theme.backgroundValue})` : undefined,
+                        backgroundImage: theme.backgroundType === "image" ? `url(${getSidecarUrl()}${theme.backgroundValue})` : undefined,
                         backgroundSize: theme.backgroundFit === "stretch" ? "100% 100%" : theme.backgroundFit,
                         backgroundPosition: "center",
                       }}

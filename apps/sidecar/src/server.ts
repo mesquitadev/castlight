@@ -93,5 +93,29 @@ export function createApp(ctx: AppContext) {
     });
   }
 
+  // Serve desktop app frontend at /desktop
+  // Try multiple paths for the dist directory
+  const possibleDistPaths = [
+    join(ctx.publicDir, "../dist"),  // sidecar/../dist
+    join(ctx.publicDir, "../../dist"), // sidecar/public/../../dist
+  ];
+  
+  let desktopDistPath: string | null = null;
+  for (const path of possibleDistPaths) {
+    if (existsSync(path)) {
+      desktopDistPath = path;
+      console.log(`[server] found desktop dist at ${path}`);
+      break;
+    }
+  }
+  
+  if (desktopDistPath) {
+    app.use("/desktop/*", serveStatic({ root: desktopDistPath }));
+    app.get("/desktop", (c) => c.redirect("/desktop/index.html"));
+    app.get("/desktop/", (c) => c.redirect("/desktop/index.html"));
+  } else {
+    console.warn("[server] desktop dist not found, skipping /desktop route");
+  }
+
   return { app, httpServer, io };
 }

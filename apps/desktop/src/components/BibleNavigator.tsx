@@ -4,9 +4,11 @@ import {
   useGetBibleVersionsQuery,
   useGetBibleBooksQuery,
   useGetBibleVersesQuery,
+  useGetDefaultThemeQuery,
 } from "../store/api";
 import { presentBible, clearPresentation } from "../store/slices/presentation";
-import { SIDECAR_PORT, ScreenRole } from "@castlight/shared";
+import { ScreenRole } from "@castlight/shared";
+import { getSidecarUrl } from "../lib/sidecar";
 
 // Book colors by category (Holyrics style)
 const CATEGORY_COLORS: Record<string, string> = {};
@@ -37,7 +39,7 @@ assignColor(["Tiago","1 Pedro","2 Pedro","1 João","1 Joao","1Joao","2 João","2
 function getBookColor(name: string) { return CATEGORY_COLORS[name] ?? "#525252"; }
 
 function broadcast(event: string, data: any) {
-  fetch(`http://localhost:${SIDECAR_PORT}/api/screens/broadcast`, {
+  fetch(`${getSidecarUrl()}/api/screens/broadcast`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ event, roles: [ScreenRole.Public, ScreenRole.Stage, ScreenRole.Stream, ScreenRole.Monitor], data }),
@@ -73,6 +75,7 @@ export function BibleNavigator() {
   const verseRefs = useRef<Map<number, HTMLElement>>(new Map());
 
   const { data: versions = [] } = useGetBibleVersionsQuery();
+  const { data: defaultTheme } = useGetDefaultThemeQuery();
   const { data: books = [] } = useGetBibleBooksQuery(version);
   const currentBook = books.find((b) => b.name === selectedBook);
 
@@ -97,8 +100,8 @@ export function BibleNavigator() {
     if (verseData.length === 0) return;
     setSelectedVerse(verseNum);
     dispatch(presentBible({ verses: verseData, reference: ref }));
-    broadcast("content:bible", { verses: verseData, reference: ref });
-  }, [selectedBook, selectedChapter, version, verses, dispatch]);
+    broadcast("content:bible", { verses: verseData, reference: ref, theme: defaultTheme ?? null });
+  }, [selectedBook, selectedChapter, version, verses, dispatch, defaultTheme]);
 
   // Quick search
   const handleQuickSearchSubmit = useCallback(() => {
@@ -126,7 +129,7 @@ export function BibleNavigator() {
         setSelectedVerse(null);
         dispatch(clearPresentation());
         broadcast("content:clear", "blank");
-        fetch(`http://localhost:${SIDECAR_PORT}/api/settings/default_wallpaper`)
+        fetch(`${getSidecarUrl()}/api/settings/default_wallpaper`)
           .then((r) => r.json())
           .then((config) => { if (config?.type) broadcast("background:change", config); });
         return;

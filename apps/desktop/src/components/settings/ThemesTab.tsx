@@ -7,7 +7,7 @@ import {
   useDeleteThemeMutation,
   useGetMediaFilesQuery,
 } from "../../store/api";
-import { SIDECAR_PORT } from "@castlight/shared";
+import { getSidecarUrl } from "../../lib/sidecar";
 
 const FONT_OPTIONS = [
   "system-ui", "Arial", "Georgia", "Times New Roman", "Verdana",
@@ -23,6 +23,7 @@ const TRANSITIONS = [
 export function ThemesTab() {
   const { data: themes = [] } = useGetThemesQuery();
   const { data: backgrounds = [] } = useGetMediaFilesQuery("background");
+  const { data: videos = [] } = useGetMediaFilesQuery("video");
   const [createTheme] = useCreateThemeMutation();
   const [updateTheme] = useUpdateThemeMutation();
   const [setDefaultTheme] = useSetDefaultThemeMutation();
@@ -83,8 +84,8 @@ export function ThemesTab() {
     resetForm();
   };
 
-  const selectBgImage = (id: string) => {
-    setForm({ ...form, backgroundType: "image", backgroundValue: `/api/media/file/${id}` });
+  const selectBgMedia = (id: string) => {
+    setForm({ ...form, backgroundValue: `/api/media/file/${id}` });
   };
 
   if (showCreate) {
@@ -100,13 +101,21 @@ export function ThemesTab() {
           className="aspect-video rounded-lg overflow-hidden flex items-center justify-center relative"
           style={{
             backgroundColor: form.backgroundType === "color" ? form.backgroundValue : "#000",
-            backgroundImage: form.backgroundType === "image" ? `url(http://localhost:${SIDECAR_PORT}${form.backgroundValue})` : undefined,
+            backgroundImage: form.backgroundType === "image" ? `url(${getSidecarUrl()}${form.backgroundValue})` : undefined,
             backgroundSize: form.backgroundFit === "stretch" ? "100% 100%" : form.backgroundFit,
             backgroundPosition: "center",
             backgroundRepeat: "no-repeat",
           }}
         >
-          <p style={{
+          {form.backgroundType === "video" && form.backgroundValue && (
+            <video
+              src={`${getSidecarUrl()}${form.backgroundValue}`}
+              autoPlay loop muted playsInline
+              className="absolute inset-0 w-full h-full"
+              style={{ objectFit: form.backgroundFit === "stretch" ? "fill" : form.backgroundFit === "center" ? "none" : (form.backgroundFit as any) }}
+            />
+          )}
+          <p className="relative z-10" style={{
             fontFamily: form.fontFamily,
             fontSize: "2rem",
             color: form.fontColor,
@@ -146,16 +155,35 @@ export function ThemesTab() {
           {form.backgroundType === "color" && (
             <input type="color" value={form.backgroundValue} onChange={(e) => setForm({ ...form, backgroundValue: e.target.value })} className="w-10 h-10 rounded cursor-pointer" />
           )}
-          {(form.backgroundType === "image" || form.backgroundType === "video") && (
+          {form.backgroundType === "image" && (
             <div className="grid grid-cols-6 gap-1">
+              {backgrounds.length === 0 && <p className="text-xs col-span-6" style={{ color: "var(--color-text-muted)" }}>Nenhum fundo na biblioteca. Envie em Midia.</p>}
               {backgrounds.map((bg) => (
                 <button
                   key={bg.id}
-                  onClick={() => selectBgImage(bg.id)}
+                  onClick={() => selectBgMedia(bg.id)}
                   className="aspect-video rounded overflow-hidden"
                   style={form.backgroundValue.includes(bg.id) ? { outline: `2px solid var(--color-accent)` } : {}}
                 >
-                  <img src={`http://localhost:${SIDECAR_PORT}/api/media/file/${bg.id}`} className="w-full h-full object-cover" alt="" />
+                  <img src={`${getSidecarUrl()}/api/media/file/${bg.id}`} className="w-full h-full object-cover" alt="" />
+                </button>
+              ))}
+            </div>
+          )}
+          {form.backgroundType === "video" && (
+            <div className="grid grid-cols-6 gap-1">
+              {videos.length === 0 && <p className="text-xs col-span-6" style={{ color: "var(--color-text-muted)" }}>Nenhum video na biblioteca. Envie em Midia.</p>}
+              {videos.map((vid) => (
+                <button
+                  key={vid.id}
+                  onClick={() => selectBgMedia(vid.id)}
+                  className="aspect-video rounded overflow-hidden relative"
+                  style={form.backgroundValue.includes(vid.id) ? { outline: `2px solid var(--color-accent)` } : {}}
+                >
+                  <video src={`${getSidecarUrl()}/api/media/file/${vid.id}`} muted className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21"/></svg>
+                  </div>
                 </button>
               ))}
             </div>
@@ -245,15 +273,23 @@ export function ThemesTab() {
           <div key={theme.id} className="card overflow-hidden" style={{ padding: 0 }}>
             {/* Mini preview */}
             <div
-              className="aspect-video flex items-center justify-center"
+              className="aspect-video flex items-center justify-center relative"
               style={{
                 backgroundColor: theme.backgroundType === "color" ? theme.backgroundValue : "#000",
-                backgroundImage: theme.backgroundType === "image" ? `url(http://localhost:${SIDECAR_PORT}${theme.backgroundValue})` : undefined,
+                backgroundImage: theme.backgroundType === "image" ? `url(${getSidecarUrl()}${theme.backgroundValue})` : undefined,
                 backgroundSize: theme.backgroundFit === "stretch" ? "100% 100%" : theme.backgroundFit,
                 backgroundPosition: "center",
               }}
             >
-              <p style={{ fontFamily: theme.fontFamily, color: theme.fontColor, fontWeight: theme.fontWeight, textShadow: theme.textShadow, fontSize: "1rem" }}>
+              {theme.backgroundType === "video" && theme.backgroundValue && (
+                <video
+                  src={`${getSidecarUrl()}${theme.backgroundValue}`}
+                  autoPlay loop muted playsInline
+                  className="absolute inset-0 w-full h-full"
+                  style={{ objectFit: theme.backgroundFit === "stretch" ? "fill" : theme.backgroundFit === "center" ? "none" : theme.backgroundFit }}
+                />
+              )}
+              <p className="relative z-10" style={{ fontFamily: theme.fontFamily, color: theme.fontColor, fontWeight: theme.fontWeight, textShadow: theme.textShadow, fontSize: "1rem" }}>
                 Exemplo
               </p>
             </div>

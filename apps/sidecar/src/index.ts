@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
-import { join } from "path";
+import { join, dirname } from "path";
 import { homedir } from "os";
-import { mkdirSync } from "fs";
+import { mkdirSync, existsSync } from "fs";
 import { SIDECAR_PORT } from "@castlight/shared";
 import { runMigrations } from "./db/migrate";
 import { createApp } from "./server";
@@ -15,9 +15,40 @@ db.exec("PRAGMA journal_mode = WAL");
 db.exec("PRAGMA foreign_keys = ON");
 runMigrations(db);
 
-const biblesDir = join(import.meta.dir, "../../../assets/bibles");
-const mediaDir = join(dataDir, "media");
-const publicDir = join(import.meta.dir, "../public");
+// Resolve paths - works both in dev and compiled binary
+const isDev = import.meta.dir.includes("src");
+
+let biblesDir: string;
+let publicDir: string;
+let mediaDir = join(dataDir, "media");
+
+if (isDev) {
+  biblesDir = join(import.meta.dir, "../../../assets/bibles");
+  publicDir = join(import.meta.dir, "../public");
+} else if (process.env.CASTLIGHT_BIBLES_DIR && process.env.CASTLIGHT_PUBLIC_DIR) {
+  biblesDir = process.env.CASTLIGHT_BIBLES_DIR;
+  publicDir = process.env.CASTLIGHT_PUBLIC_DIR;
+} else {
+  // Fallback: try common locations relative to executable
+  const executableDir = dirname(process.execPath);
+  const possibleBiblePaths = [
+    join(executableDir, "../Resources/_up_/_up_/_up_/assets/bibles"),
+    join(executableDir, "../../assets/bibles"),
+    join(executableDir, "assets/bibles"),
+  ];
+  const possiblePublicPaths = [
+    join(executableDir, "../Resources/_up_/_up_/_up_/apps/sidecar/public"),
+    join(executableDir, "../public"),
+    join(executableDir, "public"),
+  ];
+
+  biblesDir = possibleBiblePaths.find(p => existsSync(p)) || possibleBiblePaths[0];
+  publicDir = possiblePublicPaths.find(p => existsSync(p)) || possiblePublicPaths[0];
+}
+
+console.log(`[sidecar] bibles: ${biblesDir}`);
+console.log(`[sidecar] public: ${publicDir}`);
+console.log(`[sidecar] media: ${mediaDir}`);
 
 const { app, httpServer } = createApp({ db, biblesDir, mediaDir, publicDir });
 

@@ -11,9 +11,10 @@ export function searchRoutes(service: LyricsSearchService): Hono {
   });
 
   app.get("/lyrics/text", async (c) => {
-    const url = c.req.query("url") ?? "";
-    if (!url) return c.json({ error: "url required" }, 400);
-    const text = await service.getLyrics(url);
+    const artist = c.req.query("artist") ?? "";
+    const title = c.req.query("title") ?? "";
+    if (!artist || !title) return c.json({ error: "artist and title required" }, 400);
+    const text = await service.getLyrics(artist, title);
     return c.json({ text });
   });
 

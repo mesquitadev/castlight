@@ -1,16 +1,23 @@
+import { useState, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import type { RootState } from "../store";
 import { toggleQRDialog } from "../store/slices/ui";
 import { QRCodeSVG } from "qrcode.react";
 import { SIDECAR_PORT } from "@castlight/shared";
+import { resolveSidecarIp } from "../lib/sidecar";
 
 export function QRCodeDialog() {
   const open = useSelector((s: RootState) => s.ui.qrDialogOpen);
   const dispatch = useDispatch();
+  const [ip, setIp] = useState("...");
+
+  useEffect(() => {
+    if (open) resolveSidecarIp().then(setIp);
+  }, [open]);
 
   if (!open) return null;
 
-  const url = `http://localhost:${SIDECAR_PORT}`;
+  const url = `http://${ip}:${SIDECAR_PORT}`;
 
   return (
     <div

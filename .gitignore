@@ -4,3 +4,5 @@ target/
 .DS_Store
 *.db
 *.sqlite
+apps/sidecar/castlight-sidecar
+apps/desktop/src-tauri/binaries/

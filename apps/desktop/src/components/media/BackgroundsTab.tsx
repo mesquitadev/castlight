@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useGetMediaFilesQuery, useUploadMediaMutation, useDeleteMediaMutation } from "../../store/api";
 import { setBackground } from "../../store/slices/presentation";
-import { SIDECAR_PORT, ScreenRole } from "@castlight/shared";
+import { ScreenRole } from "@castlight/shared";
+import { getSidecarUrl } from "../../lib/sidecar";
 import type { BackgroundConfig } from "@castlight/shared";
 
 export function BackgroundsTab() {
@@ -22,7 +23,7 @@ export function BackgroundsTab() {
 
   const applyBackground = (config: BackgroundConfig) => {
     dispatch(setBackground(config));
-    fetch(`http://localhost:${SIDECAR_PORT}/api/screens/broadcast`, {
+    fetch(`${getSidecarUrl()}/api/screens/broadcast`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -54,7 +55,7 @@ export function BackgroundsTab() {
         {backgrounds.map((bg) => (
           <div key={bg.id} className="group relative card overflow-hidden" style={{ padding: 0 }}>
             <button onClick={() => applyBackground({ type: "image", value: `/api/media/file/${bg.id}` })} className="w-full">
-              <img src={`http://localhost:${SIDECAR_PORT}/api/media/file/${bg.id}`} alt={bg.originalFilename} className="w-full aspect-video object-cover" />
+              <img src={`${getSidecarUrl()}/api/media/file/${bg.id}`} alt={bg.originalFilename} className="w-full aspect-video object-cover" />
             </button>
             <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
               <button onClick={() => deleteMedia(bg.id)} className="btn btn-danger text-xs px-2 py-1">X</button>

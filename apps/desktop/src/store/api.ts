@@ -1,11 +1,13 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type { Song, CreateSongInput, BibleVersion, BibleBook, BibleVerse, MediaFile, SlideSet, Notice, CreateNoticeInput, OBSConfig, OBSStatus, StreamConfig } from "@castlight/shared";
 
-const SIDECAR_URL = "http://localhost:3100";
+import { getSidecarUrl } from "../lib/sidecar";
 
 export const api = createApi({
   reducerPath: "api",
-  baseQuery: fetchBaseQuery({ baseUrl: `${SIDECAR_URL}/api` }),
+  baseQuery: (args, api, extraOptions) => {
+    return fetchBaseQuery({ baseUrl: `${getSidecarUrl()}/api` })(args, api, extraOptions);
+  },
   tagTypes: ["Songs", "Screens", "Media", "Slides", "Notices", "OBS", "Bibles", "Themes"],
   endpoints: (builder) => ({
     getSongs: builder.query<Song[], string | void>({
@@ -130,6 +132,10 @@ export const api = createApi({
     getTheme: builder.query<any, string>({
       query: (id) => `/themes/${id}`,
     }),
+    getDefaultTheme: builder.query<any, void>({
+      query: () => "/themes/default",
+      providesTags: ["Themes"],
+    }),
     createTheme: builder.mutation<any, any>({
       query: (body) => ({ url: "/themes", method: "POST", body }),
       invalidatesTags: ["Themes"],
@@ -146,12 +152,12 @@ export const api = createApi({
       query: (id) => ({ url: `/themes/${id}`, method: "DELETE" }),
       invalidatesTags: ["Themes"],
     }),
-    // Online lyrics search (Genius)
-    searchOnlineLyrics: builder.query<Array<{ title: string; artist: string; lyricsUrl: string; thumbnail: string; source: string }>, string>({
+    // Online lyrics search (lyrics.ovh)
+    searchOnlineLyrics: builder.query<Array<{ title: string; artist: string; thumbnail: string; source: string }>, string>({
       query: (q) => `/search/lyrics?q=${encodeURIComponent(q)}`,
     }),
-    getOnlineLyricsText: builder.query<{ text: string | null }, string>({
-      query: (url) => `/search/lyrics/text?url=${encodeURIComponent(url)}`,
+    getOnlineLyricsText: builder.query<{ text: string | null }, { artist: string; title: string }>({
+      query: ({ artist, title }) => `/search/lyrics/text?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}`,
     }),
   }),
 });
@@ -191,6 +197,8 @@ export const {
   useLazySearchOnlineLyricsQuery,
   useLazyGetOnlineLyricsTextQuery,
   useGetThemesQuery,
+  useGetThemeQuery,
+  useGetDefaultThemeQuery,
   useCreateThemeMutation,
   useUpdateThemeMutation,
   useSetDefaultThemeMutation,
