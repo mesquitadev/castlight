@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Barra commit fora de `tipo(escopo): descrição` e qualquer atribuição a IA.
+msg_file="$1"
+first=$(head -n1 "$msg_file")
+
+# Mensagens geradas pelo próprio Git passam.
+case "$first" in
+  Merge\ *|Revert\ *|fixup!*|squash!*|amend!*) exit 0 ;;
+esac
+
+tipos='feat|fix|docs|test|build|perf|style|refactor|chore|ci|revert|security'
+if ! printf '%s' "$first" | grep -Eq "^($tipos)(\([a-z0-9._/-]+\))?!?: [^A-Z].+"; then
+  echo "commit-msg: use 'tipo(escopo): descrição' em minúsculas." >&2
+  echo "  tipos: ${tipos//|/ }" >&2
+  echo "  recebido: $first" >&2
+  exit 1
+fi
+
+if grep -Eiq 'co-authored-by:.*(claude|anthropic|copilot|cursor|codex)|generated with .*(claude|ai)' "$msg_file"; then
+  echo "commit-msg: tire a atribuição a IA (Co-Authored-By / Generated with)." >&2
+  exit 1
+fi

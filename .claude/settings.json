@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Bash(git *--no-veri*)",
+      "Bash(git commit -n*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(*vercel*--prod*)",
+      "Bash(*vercel*promote*)"
+    ],
+    "ask": [
+      "Bash(git push * main)",
+      "Bash(git push * main *)",
+      "Bash(git push *:main*)",
+      "Bash(git push *--delete*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh secret *)",
+      "Bash(gh variable *)",
+      "Bash(gh repo delete*)",
+      "Bash(gh *workflow* run*)",
+      "Bash(git config *.* *)",
+      "Bash(git *hooksPath*)",
+      "Bash(vercel *)",
+      "Bash(railway *)",
+      "Bash(psql *)",
+      "Bash(supabase db *)",
+      "Bash(aws *)",
+      "Bash(gcloud *)",
+      "Bash(docker push*)",
+      "Bash(npm publish*)",
+      "Bash(rm -rf *)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/.githooks/**)",
+      "Edit(/.github/**)"
+    ]
+  }
+}
