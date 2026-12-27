@@ -1,0 +1,5 @@
+scripts:
+  setup: |
+    echo "Worktree inicializado"
+  archive: |
+    echo "Worktree arquivado"
